@@ -1,0 +1,58 @@
+server:
+  port: 8092
+
+spring:
+  application:
+    name: ai-service  
+  
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          jwk-set-uri: ${JWK_SET_URI:http://keycloak:8080/realms/clinic/protocol/openid-connect/certs}
+
+  ai:
+    ollama:
+      base-url: ${OLLAMA_BASE_URL:http://host.docker.internal:11434}
+      chat:
+        options:
+          model: ${AI_MODEL:qwen3:4b-instruct}
+          temperature: 0.1
+          num-ctx: 4096
+          num-predict: 400
+      embedding:
+        options:
+          model: ${EMBEDDING_MODEL:bge-m3}
+    vectorstore:
+      chroma:
+        client:
+          host: ${CHROMA_HOST:http://chroma}
+          port: ${CHROMA_PORT:8000}
+        collection-name: clinic_knowledge
+        initialize-schema: true
+
+clinic:
+  name: 示範診所
+  services:
+    schedule-url: ${SCHEDULE_SERVICE_URL:http://schedule-service:8089}
+    appointment-url: ${APPOINTMENT_SERVICE_URL:http://appointment-service:8091}
+    patient-url: ${PATIENT_SERVICE_URL:http://patient-service:8090}
+
+ai:
+  prompts:
+    system: classpath:/prompts/clinic-system.st
+    triage: classpath:/prompts/triage.st
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+
+rag:
+  answer-mode: quote
+  top-k: 2
+  fetch-k: 200
+  similarity-threshold: 0.56
+  chunk-chars: 300
+  overlap-chars: 50

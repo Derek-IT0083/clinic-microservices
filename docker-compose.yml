@@ -6,7 +6,7 @@ services:
     environment:
       MYSQL_ROOT_PASSWORD: rootpassword
       # 透過逗號分隔讓 MySQL 初始化時自動建立多個獨立資料庫
-      MYSQL_DATABASES: patient_db,clinic_db,appointment_db,service_db
+      MYSQL_DATABASES: patient_db,schedule_db,appointment_db
     ports:
       - "3307:3306"
     networks:
@@ -14,20 +14,38 @@ services:
     volumes:
       # 利用初始化腳本資料夾自動建立多個資料庫
       - ./init-db:/docker-entrypoint-initdb.d
+      - mysql-data:/var/lib/mysql
     healthcheck:
       test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-prootpassword"]
       interval: 5s
       timeout: 5s
       retries: 10
 
+  rabbitmq:
+    image: rabbitmq:3.11-management-alpine
+    container_name: clinic-rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-clinic}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-clinic_pass}
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    networks:
+      - clinic-net
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
   patient-service:
     build: ./patient-service
     container_name: clinic-patient-service
-    ports:
-      - "8090:8090"
+    # ports:
+    #   - "8090:8090"
     environment:
       - SPRING_PROFILES_ACTIVE=prod
-      - SPRING_DATASOURCE_URL=jdbc:mysql://${DB_HOST}:${DB_PORT}/${DB_NAME}?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      - SPRING_DATASOURCE_URL=jdbc:mysql://${DB_HOST}:${DB_PORT}/patient_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
       - SPRING_DATASOURCE_USERNAME=${DB_USER}
       - SPRING_DATASOURCE_PASSWORD=${DB_PASSWORD}
     depends_on:
@@ -39,15 +57,20 @@ services:
   schedule-service:
     build: ./schedule-service
     container_name: clinic-schedule-service
-    ports:
-      - "8089:8089"
+    # ports:
+    #   - "8089:8089"
     environment:
       - SPRING_PROFILES_ACTIVE=prod
-      - SPRING_DATASOURCE_URL=jdbc:mysql://${DB_HOST}:${DB_PORT}/${DB_NAME}?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      - SPRING_DATASOURCE_URL=jdbc:mysql://${DB_HOST}:${DB_PORT}/schedule_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
       - SPRING_DATASOURCE_USERNAME=${DB_USER}
       - SPRING_DATASOURCE_PASSWORD=${DB_PASSWORD}
+      - RABBITMQ_HOST=rabbitmq
+      - RABBITMQ_USER=${RABBITMQ_USER:-clinic}
+      - RABBITMQ_PASSWORD=${RABBITMQ_PASSWORD:-clinic_pass}
     depends_on:
       mysql:
+        condition: service_healthy
+      rabbitmq:
         condition: service_healthy
     networks:
       - clinic-net
@@ -55,19 +78,100 @@ services:
   appointment-service:
     build: ./appointment-service
     container_name: clinic-appointment-service
-    ports:
-      - "8091:8091"
+    # ports:
+    #   - "8091:8091"
     environment:
       - SPRING_PROFILES_ACTIVE=prod
-      - SPRING_DATASOURCE_URL=jdbc:mysql://${DB_HOST}:${DB_PORT}/${DB_NAME}?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      - SPRING_DATASOURCE_URL=jdbc:mysql://${DB_HOST}:${DB_PORT}/appointment_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
       - SPRING_DATASOURCE_USERNAME=${DB_USER}
       - SPRING_DATASOURCE_PASSWORD=${DB_PASSWORD}
+      - RABBITMQ_HOST=rabbitmq
+      - RABBITMQ_USER=${RABBITMQ_USER:-clinic}
+      - RABBITMQ_PASSWORD=${RABBITMQ_PASSWORD:-clinic_pass}
+      - SERVICES_PATIENT_URL=http://patient-service:8090
+      - SERVICES_SCHEDULE_URL=http://schedule-service:8089
+      - APPOINTMENT_TIMEOUT_MINUTES=${APPOINTMENT_TIMEOUT_MINUTES:-5}
     depends_on:
       mysql:
         condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
     networks:
       - clinic-net
+  
+  api-gateway:
+    build: ./api-gateway
+    container_name: clinic-api-gateway
+    ports:
+      - "8080:8080"
+    environment:
+      - PATIENT_URL=http://patient-service:8090
+      - SCHEDULE_URL=http://schedule-service:8089
+      - APPOINTMENT_URL=http://appointment-service:8091
+      - JWK_SET_URI=http://keycloak:8080/realms/clinic/protocol/openid-connect/certs
+    depends_on:
+      - patient-service
+      - schedule-service
+      - appointment-service
+    networks:
+      - clinic-net
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.2
+    container_name: clinic-keycloak
+    command: start-dev --import-realm
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN:-admin}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-admin}
+      KC_HOSTNAME: http://localhost:8180
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+    ports:
+      - "8180:8080"
+    volumes:
+      - ./keycloak:/opt/keycloak/data/import
+    networks:
+      - clinic-net    
+
+  chroma:
+    image: ghcr.io/chroma-core/chroma:1.0.0
+    container_name: clinic-chroma
+    environment:
+      IS_PERSISTENT: "TRUE"
+      ANONYMIZED_TELEMETRY: "FALSE"
+    volumes:
+      - chroma-data:/data
+    networks:
+      - clinic-net
+    restart: unless-stopped
+
+  ai-service:
+    build: ./ai-service
+    environment:
+      OLLAMA_BASE_URL: http://host.docker.internal:11434
+      AI_MODEL: ${OLLAMA_MODEL:-qwen3:4b-instruct}
+      JWK_SET_URI: http://keycloak:8080/realms/clinic/protocol/openid-connect/certs
+      SCHEDULE_SERVICE_URL: http://schedule-service:8089
+      APPOINTMENT_SERVICE_URL: http://appointment-service:8091
+      PATIENT_SERVICE_URL: http://patient-service:8090  
+      CHROMA_HOST: http://chroma
+      EMBEDDING_MODEL: ${OLLAMA_EMBEDDING_MODEL:-bge-m3}
+    expose:
+      - "8092"          # 只用 expose，不用 ports，不對外開
+    depends_on:
+      - schedule-service
+      - appointment-service
+      - patient-service
+      - chroma
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    networks:
+      - clinic-net
+    restart: on-failure
 
 networks:
   clinic-net:
     driver: bridge
+
+volumes:
+  chroma-data:
+  mysql-data:

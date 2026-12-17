@@ -13,5 +13,7 @@
         <module>appointment-service</module>
         <module>schedule-service</module>
         <module>patient-service</module>
+        <module>api-gateway</module>
+        <module>ai-service</module>
     </modules>
 </project>
