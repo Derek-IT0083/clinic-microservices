@@ -3,6 +3,7 @@ package com.clinic.patient_service.controller;
 import com.clinic.patient_service.entity.Patient;
 import com.clinic.patient_service.repository.PatientRepository;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -28,8 +29,9 @@ public class PatientController {
 
     // 3. 根據身分證字號查詢病人
     @GetMapping("/id-number/{idNumber}")
-    public Patient getPatientByIdNumber(@PathVariable String idNumber) {
+    public ResponseEntity<Patient> getPatientByIdNumber(@PathVariable String idNumber) {
         return patientRepository.findByIdNumber(idNumber)
-                .orElseThrow(() -> new RuntimeException("找不到該身分證字號的病人: " + idNumber));
+                .map(ResponseEntity::ok)
+                .orElse(ResponseEntity.notFound().build());
     }
 }

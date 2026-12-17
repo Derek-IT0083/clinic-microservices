@@ -23,5 +23,8 @@ public class Appointment {
     private LocalDateTime appointmentTime; // 掛號時間
 
     @Column(nullable = false)
-    private String status;          // 狀態 (例如: BOOKED, CANCELLED)
+    private String status;          // 狀態 (PENDING, CONFIRMED, REJECTED, FAILED, CANCELLED)
+
+    @Column(length = 255)
+    private String failReason;      // REJECTED / FAILED 的原因（新增）
 }

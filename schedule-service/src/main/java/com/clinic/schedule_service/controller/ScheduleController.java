@@ -5,7 +5,7 @@ import com.clinic.schedule_service.repository.DoctorScheduleRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.http.ResponseEntity;
-
+import org.springframework.format.annotation.DateTimeFormat;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
@@ -17,26 +17,14 @@ public class ScheduleController {
     @Autowired
     private DoctorScheduleRepository doctorscheduleRepository;
 
-    // 1. 新增排班
-    // @PostMapping
-    // public DoctorSchedule createSchedule(@RequestBody DoctorSchedule schedule) {
-    //     return scheduleRepository.save(schedule);
-    // }
-
-    // 2. 查詢指定日期的排班
-    // @GetMapping
-    // public List<DoctorSchedule> getSchedulesByDate(@RequestParam("date") LocalDate date) {
-    //     return scheduleRepository.findByWorkDate(date);
-    // }
-    
     //2次更新
     // 1. 新增排班（含防重複排呆邏輯）
     @PostMapping
     public ResponseEntity<?> createSchedule(@RequestBody DoctorSchedule schedule) {
         // 檢查該醫生在同日同時段是否已經有排班
         Optional<DoctorSchedule> existingSchedule = doctorscheduleRepository.findByDoctorIdAndDoctorNameAndWorkDateAndShiftType(            
-            schedule.getDoctorName(),
-            schedule.getDoctorId(), 
+            schedule.getDoctorId(),
+            schedule.getDoctorName(), 
             schedule.getWorkDate(), 
             schedule.getShiftType()
         );
@@ -53,7 +41,9 @@ public class ScheduleController {
 
     // 2. 查詢指定日期的排班
     @GetMapping
-    public List<DoctorSchedule> getSchedulesByDate(@RequestParam("date") LocalDate date) {
+    public List<DoctorSchedule> getSchedulesByDate(
+            @RequestParam("date")
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
         return doctorscheduleRepository.findByWorkDate(date);
     }
 
@@ -62,9 +52,25 @@ public class ScheduleController {
     public List<DoctorSchedule> searchSchedules(
             @RequestParam("doctorName") String doctorName,
             @RequestParam("department") String department,
-            @RequestParam("startDate") LocalDate startDate,
-            @RequestParam("endDate") LocalDate endDate) {
-        
-        return doctorscheduleRepository.findByDepartmentAndDoctorNameAndWorkDateBetween(department, doctorName, startDate, endDate);
+            @RequestParam("startDate")
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
+            @RequestParam("endDate")
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate) {
+
+        return doctorscheduleRepository.findByDepartmentAndDoctorNameAndWorkDateBetween(
+                department, doctorName, startDate, endDate);
+    }
+
+    // 4. 列出今天起有排班的科別（給 AI 助理限定科別用）
+    @GetMapping("/departments")
+    public List<String> departments() {
+        LocalDate today = LocalDate.now();
+        return doctorscheduleRepository.findAll().stream()
+                .filter(s -> s.getWorkDate() != null && !s.getWorkDate().isBefore(today))
+                .map(DoctorSchedule::getDepartment)
+                .filter(java.util.Objects::nonNull)
+                .distinct()
+                .sorted()
+                .toList();
     }
 }

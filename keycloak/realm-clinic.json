@@ -1,0 +1,45 @@
+{
+  "realm": "clinic",
+  "enabled": true,
+  "sslRequired": "none",
+  "roles": {
+    "realm": [
+      { "name": "PATIENT" },
+      { "name": "STAFF" }
+    ]
+  },
+  "clients": [
+    {
+        
+      "clientId": "clinic-client",
+      "enabled": true,
+      "publicClient": true,
+      "directAccessGrantsEnabled": true,
+      "standardFlowEnabled": true,
+      "redirectUris": ["*"],
+      "webOrigins": ["*"]
+    }
+  ],
+  "users": [
+    {
+      "username": "staff01",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "staff01@clinic.local",
+      "firstName": "Staff",
+      "lastName": "One",
+      "credentials": [{ "type": "password", "value": "staff123", "temporary": false }],
+      "realmRoles": ["STAFF"]
+    },
+    {
+      "username": "patient01",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "patient01@clinic.local",
+      "firstName": "Patient",
+      "lastName": "One",
+      "credentials": [{ "type": "password", "value": "patient123", "temporary": false }],
+      "realmRoles": ["PATIENT"]
+    }
+  ]
+}

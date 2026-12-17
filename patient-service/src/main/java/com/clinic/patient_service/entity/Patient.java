@@ -25,4 +25,7 @@ public class Patient {
     private LocalDate birthDate; // 生日
 
     private String gender;       // 性別
+
+    @Column(unique = true)
+    private String username;     // 對應 Keycloak 帳號，用來把登入者連到病患資料
 }

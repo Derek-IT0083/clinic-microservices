@@ -2,10 +2,14 @@ package com.clinic.schedule_service.controller;
 
 import com.clinic.schedule_service.entity.DoctorSchedule;
 import com.clinic.schedule_service.repository.DoctorScheduleRepository;
+
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+import java.time.LocalDate;
 @RestController
 @RequestMapping("/api/internal/schedules")
 public class ScheduleInternalController {
@@ -49,6 +53,15 @@ public class ScheduleInternalController {
         doctorSchedule.setAvailableSlots(doctorSchedule.getAvailableSlots() + 1);
         doctorScheduleRepository.save(doctorSchedule);
         return ResponseEntity.ok("名額已成功加回");
+    }
+
+    // 依醫生與日期列出排班
+    // GET http://localhost:8089/api/internal/schedules?doctorId=D001&date=2026-11-25
+    @GetMapping
+    public List<DoctorSchedule> findByDoctorAndDate(
+            @RequestParam String doctorId,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
+        return doctorScheduleRepository.findByDoctorIdAndWorkDate(doctorId, date);
     }
 
 }

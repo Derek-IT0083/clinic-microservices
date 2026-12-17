@@ -1,0 +1,32 @@
+server:
+  port: 8080
+
+spring:
+  cloud:
+    gateway:
+      routes:
+        - id: patient-service
+          uri: ${PATIENT_URL:http://localhost:8090}
+          predicates:
+            - Path=/api/patients/**
+
+        - id: schedule-service
+          uri: ${SCHEDULE_URL:http://localhost:8089}
+          predicates:
+            - Path=/api/schedules/**
+
+        - id: appointment-service
+          uri: ${APPOINTMENT_URL:http://localhost:8091}
+          predicates:
+            - Path=/api/appointments/**
+
+        - id: ai-service
+          uri: http://ai-service:8092
+          predicates:
+            - Path=/api/ai/**    
+
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          jwk-set-uri: ${JWK_SET_URI:http://localhost:8180/realms/clinic/protocol/openid-connect/certs}          

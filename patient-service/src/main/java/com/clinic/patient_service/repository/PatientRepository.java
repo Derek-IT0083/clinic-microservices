@@ -10,4 +10,6 @@ import java.util.Optional;
 public interface PatientRepository extends JpaRepository<Patient, Long> {
     // 支援透過身分證字號查詢病人
     Optional<Patient> findByIdNumber(String idNumber);
+
+    Optional<Patient> findByUsername(String username);
 }
