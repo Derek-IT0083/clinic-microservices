@@ -19,3 +19,12 @@ spring:
   graphql:
     graphiql:
       enabled: true
+
+springdoc:
+  paths-to-exclude: /api/internal/**
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health      

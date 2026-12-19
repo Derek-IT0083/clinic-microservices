@@ -43,3 +43,13 @@ appointment:
   timeout:
     minutes: ${APPOINTMENT_TIMEOUT_MINUTES:5}
     check-interval-ms: 30000  
+
+springdoc:
+  paths-to-exclude: /api/internal/**
+
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health    

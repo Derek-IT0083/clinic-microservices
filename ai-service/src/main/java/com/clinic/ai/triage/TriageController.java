@@ -1,6 +1,10 @@
 package com.clinic.ai.triage;
 
 import com.clinic.ai.security.CurrentUser;
+
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
@@ -13,6 +17,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
+
+@Tag(name = "症狀分診", description = "依症狀建議門診科別（限定目前有排班的科別）")
 @RestController
 @RequestMapping("/api/ai")
 public class TriageController {
@@ -25,6 +31,7 @@ public class TriageController {
         this.triageService = triageService;
     }
 
+    @Operation(summary = "症狀分診（科別限定在有排班的科別）")
     @PostMapping("/triage")
     public TriageResponse triage(@Valid @RequestBody TriageRequest req,
                                  @AuthenticationPrincipal Jwt jwt) {

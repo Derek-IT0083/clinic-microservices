@@ -27,6 +27,8 @@ public class SecurityConfig {
         http
             .csrf(ServerHttpSecurity.CsrfSpec::disable)
             .authorizeExchange(ex -> ex
+                .pathMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**","/webjars/**", "/docs/**", "/actuator/health").permitAll()
+                
                 // 內部 API 一律拒絕（雙重保護）
                 .pathMatchers("/api/internal/**").denyAll()
 

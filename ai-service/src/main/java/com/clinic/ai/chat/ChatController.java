@@ -4,10 +4,15 @@ import com.clinic.ai.client.AppointmentClient;
 import com.clinic.ai.client.IdentityService;
 import com.clinic.ai.security.CurrentUser;
 import com.clinic.ai.tools.PendingBookingStore;
+
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import java.util.List;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -17,6 +22,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.client.RestClientResponseException;
 import org.springframework.web.server.ResponseStatusException;
 
+@Tag(name = "AI 諮詢助理", description = "病患諮詢對話、分診引導與掛號確認")
 @RestController
 @RequestMapping("/api/ai")
 public class ChatController {
@@ -42,6 +48,7 @@ public class ChatController {
         this.appointmentClient = appointmentClient;
     }
 
+    @Operation(summary = "諮詢助理聊天", description = "回應含引用來源 sources 與待確認掛號 pendingBookings")
     @PostMapping("/chat")
     public ChatReply chat(@Valid @RequestBody ChatRequest req, @AuthenticationPrincipal Jwt jwt) {
         CurrentUser user = CurrentUser.from(jwt);
@@ -52,6 +59,7 @@ public class ChatController {
     }
 
     /** 使用者按下「確認掛號」後，由前端呼叫。這個端點不經過模型。 */
+    @Operation(summary = "確認掛號（使用者按下按鈕後才會送出）")
     @PostMapping("/bookings/{pendingId}/confirm")
     public ConfirmResult confirm(@PathVariable String pendingId, @AuthenticationPrincipal Jwt jwt) {
         CurrentUser user = CurrentUser.from(jwt);

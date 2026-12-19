@@ -5,6 +5,7 @@ spring:
   cloud:
     gateway:
       routes:
+        # === 實際 API 路由 ===
         - id: patient-service
           uri: ${PATIENT_URL:http://localhost:8090}
           predicates:
@@ -21,12 +22,55 @@ spring:
             - Path=/api/appointments/**
 
         - id: ai-service
-          uri: http://ai-service:8092
+          uri: ${AI_URL:http://ai-service:8092}
           predicates:
-            - Path=/api/ai/**    
+            - Path=/api/ai/**
+
+        # === OpenAPI 文件轉發路由 ===
+        - id: patient-service-docs
+          uri: ${PATIENT_URL:http://localhost:8090}
+          predicates:
+            - Path=/docs/patient/v3/api-docs/**
+          filters:
+            - RewritePath=/docs/patient/(?<segment>.*), /$\{segment}
+
+        - id: schedule-service-docs
+          uri: ${SCHEDULE_URL:http://localhost:8089}
+          predicates:
+            - Path=/docs/schedule/v3/api-docs/**
+          filters:
+            - RewritePath=/docs/schedule/(?<segment>.*), /$\{segment}
+
+        - id: appointment-service-docs
+          uri: ${APPOINTMENT_URL:http://localhost:8091}
+          predicates:
+            - Path=/docs/appointment/v3/api-docs/**
+          filters:
+            - RewritePath=/docs/appointment/(?<segment>.*), /$\{segment}
+
+        - id: ai-service-docs
+          uri: ${AI_URL:http://ai-service:8092}
+          predicates:
+            - Path=/docs/ai/v3/api-docs/**
+          filters:
+            - RewritePath=/docs/ai/(?<segment>.*), /$\{segment}
 
   security:
     oauth2:
       resourceserver:
         jwt:
-          jwk-set-uri: ${JWK_SET_URI:http://localhost:8180/realms/clinic/protocol/openid-connect/certs}          
+          jwk-set-uri: ${JWK_SET_URI:http://localhost:8180/realms/clinic/protocol/openid-connect/certs}
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+    persist-authorization: true
+    urls:
+      - name: patient-service (病患服務)
+        url: /docs/patient/v3/api-docs
+      - name: schedule-service (排班服務)
+        url: /docs/schedule/v3/api-docs
+      - name: appointment-service (掛號服務)
+        url: /docs/appointment/v3/api-docs
+      - name: ai-service (AI 助理)
+        url: /docs/ai/v3/api-docs

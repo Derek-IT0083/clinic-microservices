@@ -4,6 +4,7 @@ import jakarta.servlet.DispatcherType;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -27,6 +28,7 @@ public class SecurityConfig {
                 // 例外發生時 Tomcat 會內部轉發到 /error，要放行，否則真正的錯誤會被遮成 403
                 .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                 .requestMatchers("/actuator/health").permitAll()
+                .requestMatchers("/v3/api-docs", "/v3/api-docs/**").permitAll()
                 .requestMatchers("/api/ai/knowledge/**").hasRole("STAFF")
                 .requestMatchers("/api/ai/**").hasAnyRole("PATIENT", "STAFF")
                 .anyRequest().denyAll())
