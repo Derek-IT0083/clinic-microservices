@@ -47,9 +47,8 @@ appointment:
 springdoc:
   paths-to-exclude: /api/internal/**
 
-
 management:
   endpoints:
     web:
       exposure:
-        include: health    
+        include: health

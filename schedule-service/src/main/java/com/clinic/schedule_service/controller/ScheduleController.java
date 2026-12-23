@@ -70,16 +70,8 @@ public class ScheduleController {
     }
 
     // 4. 列出今天起有排班的科別（給 AI 助理限定科別用）
-    @Operation(summary = "列出今天起有排班的科別")
     @GetMapping("/departments")
     public List<String> departments() {
-        LocalDate today = LocalDate.now();
-        return doctorscheduleRepository.findAll().stream()
-                .filter(s -> s.getWorkDate() != null && !s.getWorkDate().isBefore(today))
-                .map(DoctorSchedule::getDepartment)
-                .filter(java.util.Objects::nonNull)
-                .distinct()
-                .sorted()
-                .toList();
+        return doctorscheduleRepository.findDepartmentsFrom(LocalDate.now());
     }
 }

@@ -48,6 +48,13 @@ services:
       - SPRING_DATASOURCE_URL=jdbc:mysql://${DB_HOST}:${DB_PORT}/patient_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
       - SPRING_DATASOURCE_USERNAME=${DB_USER}
       - SPRING_DATASOURCE_PASSWORD=${DB_PASSWORD}
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:8090/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 8
+      start_period: 60s
+    restart: unless-stopped    
     depends_on:
       mysql:
         condition: service_healthy
@@ -67,6 +74,13 @@ services:
       - RABBITMQ_HOST=rabbitmq
       - RABBITMQ_USER=${RABBITMQ_USER:-clinic}
       - RABBITMQ_PASSWORD=${RABBITMQ_PASSWORD:-clinic_pass}
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:8089/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 8
+      start_period: 60s
+    restart: unless-stopped    
     depends_on:
       mysql:
         condition: service_healthy
@@ -91,6 +105,13 @@ services:
       - SERVICES_PATIENT_URL=http://patient-service:8090
       - SERVICES_SCHEDULE_URL=http://schedule-service:8089
       - APPOINTMENT_TIMEOUT_MINUTES=${APPOINTMENT_TIMEOUT_MINUTES:-5}
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:8091/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 8
+      start_period: 60s
+    restart: unless-stopped        
     depends_on:
       mysql:
         condition: service_healthy
@@ -109,10 +130,24 @@ services:
       - SCHEDULE_URL=http://schedule-service:8089
       - APPOINTMENT_URL=http://appointment-service:8091
       - JWK_SET_URI=http://keycloak:8080/realms/clinic/protocol/openid-connect/certs
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:8080/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 8
+      start_period: 60s
+    restart: unless-stopped     
     depends_on:
-      - patient-service
-      - schedule-service
-      - appointment-service
+      patient-service:
+        condition: service_healthy
+      schedule-service:
+        condition: service_healthy
+      appointment-service:
+        condition: service_healthy
+      ai-service:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
     networks:
       - clinic-net
 
@@ -125,6 +160,19 @@ services:
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-admin}
       KC_HOSTNAME: http://localhost:8180
       KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      KC_HEALTH_ENABLED: "true"
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - |
+          exec 3<>/dev/tcp/127.0.0.1/9000
+          echo -e 'GET /health/ready HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3
+          grep -q '"status": "UP"' <&3
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+    restart: unless-stopped
     ports:
       - "8180:8080"
     volumes:
@@ -138,6 +186,12 @@ services:
     environment:
       IS_PERSISTENT: "TRUE"
       ANONYMIZED_TELEMETRY: "FALSE"
+    healthcheck:
+      test: ["CMD", "/bin/bash", "-c", "cat < /dev/null > /dev/tcp/localhost/8000"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
     volumes:
       - chroma-data:/data
     networks:
@@ -146,6 +200,7 @@ services:
 
   ai-service:
     build: ./ai-service
+    container_name: clinic-ai-service
     environment:
       OLLAMA_BASE_URL: http://host.docker.internal:11434
       AI_MODEL: ${OLLAMA_MODEL:-qwen3:4b-instruct}
@@ -155,13 +210,23 @@ services:
       PATIENT_SERVICE_URL: http://patient-service:8090  
       CHROMA_HOST: http://chroma
       EMBEDDING_MODEL: ${OLLAMA_EMBEDDING_MODEL:-bge-m3}
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:8092/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 8
+      start_period: 60s
     expose:
       - "8092"          # 只用 expose，不用 ports，不對外開
     depends_on:
-      - schedule-service
-      - appointment-service
-      - patient-service
-      - chroma
+      schedule-service:
+        condition: service_healthy
+      appointment-service:
+        condition: service_healthy
+      patient-service:
+        condition: service_healthy
+      chroma:
+        condition: service_healthy
     extra_hosts:
       - "host.docker.internal:host-gateway"
     networks:

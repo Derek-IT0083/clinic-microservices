@@ -73,4 +73,4 @@ springdoc:
       - name: appointment-service (掛號服務)
         url: /docs/appointment/v3/api-docs
       - name: ai-service (AI 助理)
-        url: /docs/ai/v3/api-docs
+        url: /docs/ai/v3/api-docs   
