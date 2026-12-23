@@ -187,9 +187,12 @@ docker compose down *> $null
 Add-Check 'persist' 'docker compose down（不加 -v）' '結束代碼 0' "$LASTEXITCODE" ($LASTEXITCODE -eq 0)
 $t1 = Get-Date
 docker compose up -d *> $null
-Add-Check 'persist' 'docker compose up -d（不重建）' '結束代碼 0' "$LASTEXITCODE" ($LASTEXITCODE -eq 0)
+$up2Code = $LASTEXITCODE
+$upSec2 = [int]((Get-Date) - $t1).TotalSeconds
+Add-Check 'persist' 'docker compose up -d（不重建）' '結束代碼 0' ("{0}（{1} 秒）" -f $up2Code, $upSec2) ($up2Code -eq 0)
 $healthy2 = Wait-Healthy $HealthTimeoutSec
-Add-Check 'persist' '重啟後所有服務 healthy' ("{0} 秒內" -f $HealthTimeoutSec) ("{0} 秒" -f $healthy2) ($healthy2 -ge 0)
+$total2 = $upSec2 + $healthy2
+Add-Check 'persist' '重啟後所有服務 healthy' ("{0} 秒內" -f $HealthTimeoutSec) ("up -d {0} 秒 + 之後 {1} 秒 = 共 {2} 秒" -f $upSec2, $healthy2, $total2) ($healthy2 -ge 0)
 
 $oldStaff = $staff
 $staff = Get-Token 'staff01' 'staff123'
@@ -223,8 +226,9 @@ $sb = New-Object Text.StringBuilder
 [void]$sb.AppendLine('| 項目 | 秒數 |')
 [void]$sb.AppendLine('|---|---|')
 [void]$sb.AppendLine(('| `up -d --build`（含建置） | {0} |' -f $upSec))
-[void]$sb.AppendLine(('| 建置完成後到所有服務 healthy | {0} |' -f $healthySec))
-[void]$sb.AppendLine(('| `down` 後 `up -d` 到所有服務 healthy | {0} |' -f $healthy2))
+[void]$sb.AppendLine(('| 建置完成後再等到所有服務 healthy（`up -d` 已先等過 `service_healthy` 相依，這是剩餘時間） | {0} |' -f $healthySec))
+[void]$sb.AppendLine(('| `down` 後 `up -d` 返回 | {0} |' -f $upSec2))
+[void]$sb.AppendLine(('| `down` 後重啟到所有服務 healthy（總計） | {0} |' -f $total2))
 [void]$sb.AppendLine('')
 [void]$sb.AppendLine('## 服務狀態與映像大小')
 [void]$sb.AppendLine('')
@@ -263,9 +267,11 @@ $skip = @($checks | Where-Object { $_.Status -eq 'SKIP' }).Count
 [void]$sb.AppendLine('- Keycloak 為開發模式，資料在容器內：`down` 再 `up` 之後 realm 會由 `keycloak/realm-clinic.json` 重新匯入，舊 Token 失效，在管理介面手動做的修改不會保留。')
 [void]$sb.AppendLine('- 驗證用的帳號是 `keycloak/realm-clinic.json` 內的本機測試帳號，不可用於正式環境。')
 
-$dir = Split-Path $OutFile -Parent
+$full = $OutFile
+if (-not [IO.Path]::IsPathRooted($full)) { $full = Join-Path (Get-Location).Path $full }
+$dir = Split-Path $full -Parent
 if ($dir -and -not (Test-Path $dir)) { New-Item -ItemType Directory -Force $dir | Out-Null }
-[IO.File]::WriteAllText((Join-Path (Get-Location).Path $OutFile), $sb.ToString(), (New-Object Text.UTF8Encoding($false)))
+[IO.File]::WriteAllText($full, $sb.ToString(), (New-Object Text.UTF8Encoding($false)))
 Write-Host ''
-Write-Host ('結果：通過 {0}、失敗 {1}、略過 {2}；紀錄已寫入 {3}' -f $pass, $fail, $skip, $OutFile)
+Write-Host ('結果：通過 {0}、失敗 {1}、略過 {2}；紀錄已寫入 {3}' -f $pass, $fail, $skip, $full)
 if ($fail -gt 0) { exit 1 } else { exit 0 }
