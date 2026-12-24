@@ -47,7 +47,8 @@ public class ChatService {
             "門診|名額|排班|想掛|要掛|幫我掛|想預約|要預約|幫我預約|掛.{0,8}科|有沒有.{0,4}醫師");
     private static final Pattern FACT_QUESTION = Pattern.compile(
             "收費|費用|價格|價錢|多少錢|營業|休診|幾點|地址|地點|電話|交通|怎麼去|停車|販售|銷售|賣"
-                    + "|有提供|提供.{0,4}服務|證明|收據|健保|保險|退費|規定|須知|流程|需要帶|要帶|攜帶");
+                    + "|有提供|提供.{0,4}服務|證明|收據|健保|保險|退費|規定|須知|流程|需要帶|要帶|攜帶"
+                    + "|刷卡|信用卡|付款|支付|現金|轉帳");
     private static final Pattern TOOL_TOPIC = Pattern.compile(
             "門診|名額|排班|掛號|預約|醫師|醫生|科|看診日|今天|明天|後天|幾號");
     private static final Pattern ACTION_OR_SCHEDULE = Pattern.compile(
@@ -70,6 +71,7 @@ public class ChatService {
     private final ScheduleFlowService scheduleFlow;
     private final String answerMode;
     private final boolean ragEnabled;
+    private final double quoteMinScore;
 
     public ChatService(@Qualifier("chatClient") ChatClient chatClient,
                        ClinicProperties props,
@@ -80,6 +82,7 @@ public class ChatService {
                        ScheduleFlowService scheduleFlow,
                        @Value("${rag.answer-mode:quote}") String answerMode,
                        @Value("${rag.enabled:true}") boolean ragEnabled,
+                       @Value("${rag.quote-min-score:0.605}") double quoteMinScore,
                        @Value("${ai.prompts.system}") Resource systemPrompt) {
         this.chatClient = chatClient;
         this.props = props;
@@ -89,8 +92,13 @@ public class ChatService {
         this.knowledgeService = knowledgeService;
         this.scheduleFlow = scheduleFlow;
         this.answerMode = answerMode;
-        this.systemPrompt = systemPrompt;
         this.ragEnabled = ragEnabled;
+        this.quoteMinScore = quoteMinScore;
+        this.systemPrompt = systemPrompt;
+    }
+
+    public static String conversationId(CurrentUser user) {
+        return "chat:" + user.id();
     }
 
     public ChatOutcome chat(CurrentUser user, String message) {
@@ -126,17 +134,21 @@ public class ChatService {
 
         // 5. RAG：檢索診所文件
         List<KnowledgeService.Hit> hits = ragEnabled ? knowledgeService.retrieve(message) : List.of();
-        List<String> sources = hits.stream().map(KnowledgeService.Hit::source).distinct().toList();
+        boolean quote = "quote".equalsIgnoreCase(answerMode);
+        // 引用原文模式只相信夠高分的片段：介於一般門檻與 quoteMinScore 之間的，視為「沒有可靠的資料」
+        List<KnowledgeService.Hit> reliable = quote
+                ? hits.stream().filter(h -> h.score() >= quoteMinScore).toList()
+                : hits;
+        List<String> sources = reliable.stream().map(KnowledgeService.Hit::source).distinct().toList();
 
-        if (ragEnabled && hits.isEmpty() && isUnansweredFactQuestion(message)) {
+        if (ragEnabled && reliable.isEmpty() && isUnansweredFactQuestion(message)) {
             return new ChatOutcome("這部分我沒有確切資料，請洽櫃台。", List.of(), List.of());
         }
 
         // 6. 引用原文模式：直接回覆文件內容，不經過模型
-        if ("quote".equalsIgnoreCase(answerMode) && !hits.isEmpty() && !emergency
-                && !ACTION_OR_SCHEDULE.matcher(message).find()) {
-            double top = hits.get(0).score();
-            List<KnowledgeService.Hit> picked = hits.stream()
+        if (quote && !reliable.isEmpty() && !emergency && !ACTION_OR_SCHEDULE.matcher(message).find()) {
+            double top = reliable.get(0).score();
+            List<KnowledgeService.Hit> picked = reliable.stream()
                     .filter(h -> h.score() >= top - 0.05)
                     .limit(2)
                     .toList();
@@ -153,9 +165,9 @@ public class ChatService {
                 : String.join("、", departments);
         String knowledgeText = !ragEnabled
                 ? "（診所資料庫未啟用）"
-                : hits.isEmpty()
+                : reliable.isEmpty()
                 ? "（沒有找到相關資料。使用者若詢問診所的事實，請回答「這部分我沒有確切資料，請洽櫃台」，不可自行回答。）"
-                : hits.stream().map(h -> "- " + h.text().replace("\n", " "))
+                : reliable.stream().map(h -> "- " + h.text().replace("\n", " "))
                         .collect(Collectors.joining("\n"));
         List<PendingBookingStore.Pending> pending = new CopyOnWriteArrayList<>();
 
@@ -247,9 +259,5 @@ public class ChatService {
         } catch (RuntimeException e) {
             return List.of();
         }
-    }
-
-    public static String conversationId(CurrentUser user) {
-        return "chat:" + user.id();
     }
 }

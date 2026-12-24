@@ -57,3 +57,4 @@ rag:
   overlap-chars: 50
   enabled: ${RAG_ENABLED:true}
   answer-mode: ${RAG_ANSWER_MODE:quote}
+  quote-min-score: ${RAG_QUOTE_MIN_SCORE:0.605}

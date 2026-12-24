@@ -41,7 +41,7 @@ class ChatServiceTest {
 
     private ChatService service(ChatClient client, String mode) {
         return new ChatService(client, TestData.props("http://x"), schedules, mock(ClinicTools.class),
-                summary, knowledge, flow, mode, true, new ByteArrayResource(new byte[0]));
+                summary, knowledge, flow, mode, true, 0.60, new ByteArrayResource(new byte[0]));
     }
 
     private static KnowledgeService.Hit hit(String source, double score, String text) {
@@ -144,12 +144,34 @@ class ChatServiceTest {
     @Test
     void ragDisabledSkipsRetrievalAndUsesTheModel() {
         var svc = new ChatService(FakeChatClient.replying("模型回答", null), TestData.props("http://x"), schedules,
-                mock(ClinicTools.class), summary, knowledge, flow, "quote", false, new ByteArrayResource(new byte[0]));
+                mock(ClinicTools.class), summary, knowledge, flow, "quote", false, 0.60, new ByteArrayResource(new byte[0]));
 
         var out = svc.chat(user, "請問停車怎麼收費？");
 
         assertThat(out.reply()).isEqualTo("模型回答");
         assertThat(out.sources()).isEmpty();
         verify(knowledge, never()).retrieve(anyString());
+    }
+
+    @Test
+    void quoteModeIgnoresWeakHitsAndRefusesFactQuestions() {
+        when(knowledge.retrieve(anyString())).thenReturn(List.of(hit("clinic-guide.md", 0.59, "# 停車資訊\n診所不提供停車位")));
+        var out = service(null, "quote").chat(user, "診所幾點營業？");
+        assertThat(out.reply()).isEqualTo("這部分我沒有確切資料，請洽櫃台。");
+        assertThat(out.sources()).isEmpty();
+    }
+
+    @Test
+    void quoteModeWithOnlyWeakHitsFallsBackToTheModelWithoutSources() {
+        when(knowledge.retrieve(anyString())).thenReturn(List.of(hit("clinic-guide.md", 0.58, "# 停車資訊\n診所不提供停車位")));
+        var out = service(FakeChatClient.replying("模型回答", null), "quote").chat(user, "你好嗎");
+        assertThat(out.reply()).isEqualTo("模型回答");
+        assertThat(out.sources()).isEmpty();
+    }
+
+    @Test
+    void paymentQuestionsWithoutDocumentsAreRefused() {
+        assertThat(service(null, "quote").chat(user, "診所可以刷信用卡嗎？").reply())
+                .isEqualTo("這部分我沒有確切資料，請洽櫃台。");
     }
 }

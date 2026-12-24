@@ -212,6 +212,7 @@ services:
       EMBEDDING_MODEL: ${OLLAMA_EMBEDDING_MODEL:-bge-m3}
       RAG_ENABLED: ${RAG_ENABLED:-true}
       RAG_ANSWER_MODE: ${RAG_ANSWER_MODE:-quote}
+      RAG_QUOTE_MIN_SCORE: ${RAG_QUOTE_MIN_SCORE:-0.605}
     healthcheck:
       test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:8092/actuator/health"]
       interval: 15s
