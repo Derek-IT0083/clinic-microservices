@@ -69,6 +69,7 @@ public class ChatService {
     private final KnowledgeService knowledgeService;
     private final ScheduleFlowService scheduleFlow;
     private final String answerMode;
+    private final boolean ragEnabled;
 
     public ChatService(@Qualifier("chatClient") ChatClient chatClient,
                        ClinicProperties props,
@@ -78,6 +79,7 @@ public class ChatService {
                        KnowledgeService knowledgeService,
                        ScheduleFlowService scheduleFlow,
                        @Value("${rag.answer-mode:quote}") String answerMode,
+                       @Value("${rag.enabled:true}") boolean ragEnabled,
                        @Value("${ai.prompts.system}") Resource systemPrompt) {
         this.chatClient = chatClient;
         this.props = props;
@@ -88,6 +90,7 @@ public class ChatService {
         this.scheduleFlow = scheduleFlow;
         this.answerMode = answerMode;
         this.systemPrompt = systemPrompt;
+        this.ragEnabled = ragEnabled;
     }
 
     public ChatOutcome chat(CurrentUser user, String message) {
@@ -122,10 +125,10 @@ public class ChatService {
         }
 
         // 5. RAG：檢索診所文件
-        List<KnowledgeService.Hit> hits = knowledgeService.retrieve(message);
+        List<KnowledgeService.Hit> hits = ragEnabled ? knowledgeService.retrieve(message) : List.of();
         List<String> sources = hits.stream().map(KnowledgeService.Hit::source).distinct().toList();
 
-        if (hits.isEmpty() && isUnansweredFactQuestion(message)) {
+        if (ragEnabled && hits.isEmpty() && isUnansweredFactQuestion(message)) {
             return new ChatOutcome("這部分我沒有確切資料，請洽櫃台。", List.of(), List.of());
         }
 
@@ -148,7 +151,9 @@ public class ChatService {
         String departmentsText = departments.isEmpty()
                 ? "（目前無法取得科別資料。請告訴使用者暫時無法提供科別資訊，不要列出任何科別名稱）"
                 : String.join("、", departments);
-        String knowledgeText = hits.isEmpty()
+        String knowledgeText = !ragEnabled
+                ? "（診所資料庫未啟用）"
+                : hits.isEmpty()
                 ? "（沒有找到相關資料。使用者若詢問診所的事實，請回答「這部分我沒有確切資料，請洽櫃台」，不可自行回答。）"
                 : hits.stream().map(h -> "- " + h.text().replace("\n", " "))
                         .collect(Collectors.joining("\n"));
@@ -167,7 +172,7 @@ public class ChatService {
                 .toolContext(Map.of(
                         ClinicTools.CTX_USER, user,
                         ClinicTools.CTX_PENDING, pending))
-                .advisors(a -> a.param(ChatMemory.CONVERSATION_ID, "chat:" + user.id()))
+                .advisors(a -> a.param(ChatMemory.CONVERSATION_ID, conversationId(user)))
                 .call()
                 .content();
 
@@ -242,5 +247,9 @@ public class ChatService {
         } catch (RuntimeException e) {
             return List.of();
         }
+    }
+
+    public static String conversationId(CurrentUser user) {
+        return "chat:" + user.id();
     }
 }

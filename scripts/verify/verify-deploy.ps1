@@ -212,7 +212,6 @@ if ($ollamaUp -and ($models -match 'bge-m3')) {
 
 # ---------------- 輸出紀錄 ----------------
 $mb = { param($bytes) if ($bytes) { [math]::Round($bytes / 1MB) } else { '-' } }
-$builderSize = & $mb ([int64](docker image inspect 'maven:3.9-eclipse-temurin-17' --format '{{.Size}}' 2>$null))
 $sb = New-Object Text.StringBuilder
 [void]$sb.AppendLine('# 部署驗證紀錄')
 [void]$sb.AppendLine('')
@@ -232,7 +231,7 @@ $sb = New-Object Text.StringBuilder
 [void]$sb.AppendLine('')
 [void]$sb.AppendLine('## 服務狀態與映像大小')
 [void]$sb.AppendLine('')
-[void]$sb.AppendLine(('建置階段映像 `maven:3.9-eclipse-temurin-17` 為 {0} MB；多階段建置後，各服務最終映像只含 JRE 與 jar：' -f $builderSize))
+[void]$sb.AppendLine(('多階段建置：最終映像只含 JRE 與 jar，不含 Maven 與原始碼。各服務映像大小：'))
 [void]$sb.AppendLine('')
 [void]$sb.AppendLine('| 服務 | 映像 | 狀態 | 大小(MB) |')
 [void]$sb.AppendLine('|---|---|---|---|')

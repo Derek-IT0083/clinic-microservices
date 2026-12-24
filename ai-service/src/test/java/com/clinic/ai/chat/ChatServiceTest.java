@@ -6,6 +6,8 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 
 import com.clinic.ai.client.ScheduleClient;
 import com.clinic.ai.rag.KnowledgeService;
@@ -23,6 +25,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.core.io.ByteArrayResource;
 
+
 class ChatServiceTest {
 
     private final CurrentUser user = TestData.USER;
@@ -38,7 +41,7 @@ class ChatServiceTest {
 
     private ChatService service(ChatClient client, String mode) {
         return new ChatService(client, TestData.props("http://x"), schedules, mock(ClinicTools.class),
-                summary, knowledge, flow, mode, new ByteArrayResource(new byte[0]));
+                summary, knowledge, flow, mode, true, new ByteArrayResource(new byte[0]));
     }
 
     private static KnowledgeService.Hit hit(String source, double score, String text) {
@@ -136,5 +139,17 @@ class ChatServiceTest {
     void modelCannotMentionDepartmentsTheClinicLacks() {
         var out = service(FakeChatClient.replying("我們有婦產科門診", null), "quote").chat(user, "你好");
         assertThat(out.reply()).contains("診所目前的門診科別有：內科、外科");
+    }
+
+    @Test
+    void ragDisabledSkipsRetrievalAndUsesTheModel() {
+        var svc = new ChatService(FakeChatClient.replying("模型回答", null), TestData.props("http://x"), schedules,
+                mock(ClinicTools.class), summary, knowledge, flow, "quote", false, new ByteArrayResource(new byte[0]));
+
+        var out = svc.chat(user, "請問停車怎麼收費？");
+
+        assertThat(out.reply()).isEqualTo("模型回答");
+        assertThat(out.sources()).isEmpty();
+        verify(knowledge, never()).retrieve(anyString());
     }
 }
