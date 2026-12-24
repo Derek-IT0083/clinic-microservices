@@ -1,7 +1,7 @@
 # 部署驗證紀錄
 
-- 日期：2026-12-23 21:10
-- 版本：b67a87d（分支 m3）
+- 日期：2026-12-25 00:19
+- 版本：2f4b4b4（分支 m3）
 - 環境：Microsoft Windows NT 10.0.19045.0；Docker 29.9.1；Compose 5.6.0
 - 驗證方式：全新 clone、`copy .env.example .env`、`docker compose up -d --build`
 
@@ -9,10 +9,10 @@
 
 | 項目 | 秒數 |
 |---|---|
-| `up -d --build`（含建置） | 182 |
-| 建置完成後再等到所有服務 healthy（`up -d` 已先等過 `service_healthy` 相依，這是剩餘時間） | 26 |
-| `down` 後 `up -d` 返回 | 139 |
-| `down` 後重啟到所有服務 healthy（總計） | 151 |
+| `up -d --build`（含建置） | 197 |
+| 建置完成後再等到所有服務 healthy（`up -d` 已先等過 `service_healthy` 相依，這是剩餘時間） | 18 |
+| `down` 後 `up -d` 返回 | 127 |
+| `down` 後重啟到所有服務 healthy（總計） | 140 |
 
 ## 服務狀態與映像大小
 
@@ -49,8 +49,8 @@
 | compose | 具名 volume mysql-data 與 chroma-data | 存在 | True | PASS |
 | repo | init-db 初始化腳本已提交（clone 後存在） | >= 1 個檔案 | 1 個 | PASS |
 | ollama | 主機 Ollama 可連線且已有 bge-m3 | 含 bge-m3 | qwen2.5:7b, qwen3:4b-instruct, qwen3:4b, bge-m3:latest, gemma4:31b-cloud | PASS |
-| startup | docker compose up -d --build | 結束代碼 0 | 0（182 秒） | PASS |
-| startup | 所有服務 healthy | 900 秒內 | 26 秒（建置完成後） | PASS |
+| startup | docker compose up -d --build | 結束代碼 0 | 0（197 秒） | PASS |
+| startup | 所有服務 healthy | 900 秒內 | 18 秒（建置完成後） | PASS |
 | auth | 取得員工與病患 Token | 兩者都成功 | 員工=True、病患=True | PASS |
 | gateway | GET /actuator/health | 200 | 200 | PASS |
 | swagger | GET /swagger-ui.html | 200 | 200 | PASS |
@@ -70,8 +70,8 @@
 | rag | 員工上傳知識庫文件 | 200 且 verified:true | 200 {"source":"clinic-guide.md","chunks":3,"verified":true} | PASS |
 | rag | 檢索問答（引用原文） | 回覆含「停車」且來源為 clinic-guide.md | 200 | PASS |
 | persist | docker compose down（不加 -v） | 結束代碼 0 | 0 | PASS |
-| persist | docker compose up -d（不重建） | 結束代碼 0 | 0（139 秒） | PASS |
-| persist | 重啟後所有服務 healthy | 900 秒內 | up -d 139 秒 + 之後 12 秒 = 共 151 秒 | PASS |
+| persist | docker compose up -d（不重建） | 結束代碼 0 | 0（127 秒） | PASS |
+| persist | 重啟後所有服務 healthy | 900 秒內 | up -d 127 秒 + 之後 13 秒 = 共 140 秒 | PASS |
 | persist | 重啟後舊 Token 失效（Keycloak 重新匯入 realm） | 401 | 401 | PASS |
 | persist | MySQL：病患資料仍在 | 含 L123456789 | 200 | PASS |
 | persist | MySQL：預約資料仍在 | 含 CONFIRMED | 200 | PASS |
