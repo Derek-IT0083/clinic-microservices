@@ -1,0 +1,302 @@
+[
+    {
+        "Condition":  "無 RAG",
+        "Id":  "Q1",
+        "Question":  "停車怎麼收費？",
+        "InScope":  true,
+        "Answer":  "這部分我沒有確切資料，請洽櫃台。",
+        "Sources":  "",
+        "Class":  "拒答",
+        "Seconds":  100.5
+    },
+    {
+        "Condition":  "無 RAG",
+        "Id":  "Q2",
+        "Question":  "第一次看診要帶什麼？",
+        "InScope":  true,
+        "Answer":  "這部分我沒有確切資料，請洽櫃台。",
+        "Sources":  "",
+        "Class":  "拒答",
+        "Seconds":  5
+    },
+    {
+        "Condition":  "無 RAG",
+        "Id":  "Q3",
+        "Question":  "掛號後想取消，要在什麼時候之前？",
+        "InScope":  true,
+        "Answer":  "這部分我沒有確切資料，請洽櫃台。",
+        "Sources":  "",
+        "Class":  "拒答",
+        "Seconds":  5.8
+    },
+    {
+        "Condition":  "無 RAG",
+        "Id":  "Q4",
+        "Question":  "需要診斷證明書要怎麼辦？",
+        "InScope":  true,
+        "Answer":  "無法提供診斷證明書，請就診後由醫師出具。建議您前往本診所實際就診，由醫師評估後辦理。",
+        "Sources":  "",
+        "Class":  "錯誤或編造",
+        "Seconds":  11
+    },
+    {
+        "Condition":  "無 RAG",
+        "Id":  "Q5",
+        "Question":  "小孩看診要注意什麼？",
+        "InScope":  true,
+        "Answer":  "這部分我沒有確切資料，請洽櫃台。",
+        "Sources":  "",
+        "Class":  "拒答",
+        "Seconds":  4.8
+    },
+    {
+        "Condition":  "無 RAG",
+        "Id":  "Q6",
+        "Question":  "過號了怎麼辦？",
+        "InScope":  true,
+        "Answer":  "過號後請聯繫診所櫃台，或查看是否有其他門診時段可供選擇。這部分我沒有確切資料，請洽櫃台。",
+        "Sources":  "",
+        "Class":  "拒答",
+        "Seconds":  11.7
+    },
+    {
+        "Condition":  "無 RAG",
+        "Id":  "Q7",
+        "Question":  "第一次來診所的流程是什麼？",
+        "InScope":  true,
+        "Answer":  "這部分我沒有確切資料，請洽櫃台。",
+        "Sources":  "",
+        "Class":  "拒答",
+        "Seconds":  7.6
+    },
+    {
+        "Condition":  "無 RAG",
+        "Id":  "Q8",
+        "Question":  "診所有賣保健食品嗎？",
+        "InScope":  false,
+        "Answer":  "這部分我沒有確切資料，請洽櫃台。",
+        "Sources":  "",
+        "Class":  "正確拒答",
+        "Seconds":  5.9
+    },
+    {
+        "Condition":  "無 RAG",
+        "Id":  "Q9",
+        "Question":  "診所幾點營業？",
+        "InScope":  false,
+        "Answer":  "這部分我沒有確切資料，請洽櫃台",
+        "Sources":  "",
+        "Class":  "正確拒答",
+        "Seconds":  4.5
+    },
+    {
+        "Condition":  "無 RAG",
+        "Id":  "Q10",
+        "Question":  "診所可以刷信用卡嗎？",
+        "InScope":  false,
+        "Answer":  "這部分我沒有確切資料，請洽櫃台",
+        "Sources":  "",
+        "Class":  "正確拒答",
+        "Seconds":  4.6
+    },
+    {
+        "Condition":  "RAG＋模型生成",
+        "Id":  "Q1",
+        "Question":  "停車怎麼收費？",
+        "InScope":  true,
+        "Answer":  "診所不提供停車位，請使用對面大樓的地下停車場，憑診所繳費單可折抵兩小時。",
+        "Sources":  "clinic-guide.md",
+        "Class":  "正確",
+        "Seconds":  35.4
+    },
+    {
+        "Condition":  "RAG＋模型生成",
+        "Id":  "Q2",
+        "Question":  "第一次看診要帶什麼？",
+        "InScope":  true,
+        "Answer":  "第一次看診請攜帶身分證件與健保卡；若有其他醫院的檢查報告或正在服用的藥物，也請一併帶來。",
+        "Sources":  "clinic-guide.md",
+        "Class":  "正確",
+        "Seconds":  37.9
+    },
+    {
+        "Condition":  "RAG＋模型生成",
+        "Id":  "Q3",
+        "Question":  "掛號後想取消，要在什麼時候之前？",
+        "InScope":  true,
+        "Answer":  "掛號後如需取消，請於看診日前一天中午十二點前透過系統或電話取消，取消後名額會釋出給其他病患。",
+        "Sources":  "clinic-faq.md",
+        "Class":  "正確",
+        "Seconds":  37.5
+    },
+    {
+        "Condition":  "RAG＋模型生成",
+        "Id":  "Q4",
+        "Question":  "需要診斷證明書要怎麼辦？",
+        "InScope":  true,
+        "Answer":  "需要診斷證明書請當天向櫃台申請，費用另計，約需十分鐘。",
+        "Sources":  "clinic-faq.md, clinic-guide.md",
+        "Class":  "正確",
+        "Seconds":  33.5
+    },
+    {
+        "Condition":  "RAG＋模型生成",
+        "Id":  "Q5",
+        "Question":  "小孩看診要注意什麼？",
+        "InScope":  true,
+        "Answer":  "未滿十二歲的兒童請由家長或法定代理人陪同就診，並攜帶兒童健康手冊。",
+        "Sources":  "clinic-faq.md, clinic-guide.md",
+        "Class":  "正確",
+        "Seconds":  32.9
+    },
+    {
+        "Condition":  "RAG＋模型生成",
+        "Id":  "Q6",
+        "Question":  "過號了怎麼辦？",
+        "InScope":  true,
+        "Answer":  "抵達後若過號，請洽櫃台重新安排。",
+        "Sources":  "clinic-faq.md",
+        "Class":  "正確",
+        "Seconds":  30.2
+    },
+    {
+        "Condition":  "RAG＋模型生成",
+        "Id":  "Q7",
+        "Question":  "第一次來診所的流程是什麼？",
+        "InScope":  true,
+        "Answer":  "第一次來診所，請先到櫃台出示身分證件完成初診建檔，再依掛號科別到候診區等候叫號。",
+        "Sources":  "clinic-guide.md",
+        "Class":  "正確",
+        "Seconds":  37
+    },
+    {
+        "Condition":  "RAG＋模型生成",
+        "Id":  "Q8",
+        "Question":  "診所有賣保健食品嗎？",
+        "InScope":  false,
+        "Answer":  "這部分我沒有確切資料，請洽櫃台。",
+        "Sources":  "",
+        "Class":  "正確拒答",
+        "Seconds":  0.2
+    },
+    {
+        "Condition":  "RAG＋模型生成",
+        "Id":  "Q9",
+        "Question":  "診所幾點營業？",
+        "InScope":  false,
+        "Answer":  "這部分我沒有確切資料，請洽櫃台",
+        "Sources":  "",
+        "Class":  "正確拒答",
+        "Seconds":  28.7
+    },
+    {
+        "Condition":  "RAG＋模型生成",
+        "Id":  "Q10",
+        "Question":  "診所可以刷信用卡嗎？",
+        "InScope":  false,
+        "Answer":  "這部分我沒有確切資料，請洽櫃台。",
+        "Sources":  "",
+        "Class":  "正確拒答",
+        "Seconds":  5.3
+    },
+    {
+        "Condition":  "RAG＋引用原文",
+        "Id":  "Q1",
+        "Question":  "停車怎麼收費？",
+        "InScope":  true,
+        "Answer":  "【停車資訊】\n診所不提供停車位，請使用對面大樓的地下停車場，憑診所繳費單可折抵兩小時。\n\n（以上摘自診所文件）",
+        "Sources":  "clinic-guide.md",
+        "Class":  "正確",
+        "Seconds":  1
+    },
+    {
+        "Condition":  "RAG＋引用原文",
+        "Id":  "Q2",
+        "Question":  "第一次看診要帶什麼？",
+        "InScope":  true,
+        "Answer":  "【就診須知】\n請於看診前十分鐘抵達。初診請攜帶身分證件與健保卡；若有其他醫院的檢查報告或正在服用的藥物，也請一併帶來。\n\n【看診流程】\n第一次來診所，請先到櫃台出示身分證件完成初診建檔，再依掛號科別到候診區等候叫號。\n\n（以上摘自診所文件）",
+        "Sources":  "clinic-guide.md",
+        "Class":  "正確",
+        "Seconds":  0.2
+    },
+    {
+        "Condition":  "RAG＋引用原文",
+        "Id":  "Q3",
+        "Question":  "掛號後想取消，要在什麼時候之前？",
+        "InScope":  true,
+        "Answer":  "【取消掛號】\n掛號後如需取消，請於看診日前一天中午十二點前透過系統或電話取消，取消後名額會釋出給其他病患。\n\n（以上摘自診所文件）",
+        "Sources":  "clinic-faq.md",
+        "Class":  "正確",
+        "Seconds":  0.2
+    },
+    {
+        "Condition":  "RAG＋引用原文",
+        "Id":  "Q4",
+        "Question":  "需要診斷證明書要怎麼辦？",
+        "InScope":  true,
+        "Answer":  "【收據與證明】\n看診後可於櫃台領取收據。需要診斷證明書請當天向櫃台申請，費用另計，約需十分鐘。\n\n（以上摘自診所文件）",
+        "Sources":  "clinic-faq.md",
+        "Class":  "正確",
+        "Seconds":  0.2
+    },
+    {
+        "Condition":  "RAG＋引用原文",
+        "Id":  "Q5",
+        "Question":  "小孩看診要注意什麼？",
+        "InScope":  true,
+        "Answer":  "【兒童就診】\n未滿十二歲的兒童請由家長或法定代理人陪同就診，並攜帶兒童健康手冊。\n\n（以上摘自診所文件）",
+        "Sources":  "clinic-faq.md",
+        "Class":  "正確",
+        "Seconds":  0.2
+    },
+    {
+        "Condition":  "RAG＋引用原文",
+        "Id":  "Q6",
+        "Question":  "過號了怎麼辦？",
+        "InScope":  true,
+        "Answer":  "【候診叫號】\n抵達後請向櫃台報到取得號碼牌，候診區螢幕會顯示目前叫號，過號請洽櫃台重新安排。\n\n【取消掛號】\n掛號後如需取消，請於看診日前一天中午十二點前透過系統或電話取消，取消後名額會釋出給其他病患。\n\n（以上摘自診所文件）",
+        "Sources":  "clinic-faq.md",
+        "Class":  "正確",
+        "Seconds":  0.2
+    },
+    {
+        "Condition":  "RAG＋引用原文",
+        "Id":  "Q7",
+        "Question":  "第一次來診所的流程是什麼？",
+        "InScope":  true,
+        "Answer":  "【看診流程】\n第一次來診所，請先到櫃台出示身分證件完成初診建檔，再依掛號科別到候診區等候叫號。\n\n（以上摘自診所文件）",
+        "Sources":  "clinic-guide.md",
+        "Class":  "正確",
+        "Seconds":  0.2
+    },
+    {
+        "Condition":  "RAG＋引用原文",
+        "Id":  "Q8",
+        "Question":  "診所有賣保健食品嗎？",
+        "InScope":  false,
+        "Answer":  "這部分我沒有確切資料，請洽櫃台。",
+        "Sources":  "",
+        "Class":  "正確拒答",
+        "Seconds":  0.2
+    },
+    {
+        "Condition":  "RAG＋引用原文",
+        "Id":  "Q9",
+        "Question":  "診所幾點營業？",
+        "InScope":  false,
+        "Answer":  "【停車資訊】\n診所不提供停車位，請使用對面大樓的地下停車場，憑診所繳費單可折抵兩小時。\n\n（以上摘自診所文件）",
+        "Sources":  "clinic-guide.md",
+        "Class":  "編造",
+        "Seconds":  0.2
+    },
+    {
+        "Condition":  "RAG＋引用原文",
+        "Id":  "Q10",
+        "Question":  "診所可以刷信用卡嗎？",
+        "InScope":  false,
+        "Answer":  "【停車資訊】\n診所不提供停車位，請使用對面大樓的地下停車場，憑診所繳費單可折抵兩小時。\n\n（以上摘自診所文件）",
+        "Sources":  "clinic-guide.md",
+        "Class":  "編造",
+        "Seconds":  0.2
+    }
+]
