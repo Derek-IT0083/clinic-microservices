@@ -1,15 +1,20 @@
 package com.clinic.schedule_service.controller;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Optional;
+
 import com.clinic.schedule_service.entity.DoctorSchedule;
 import com.clinic.schedule_service.repository.DoctorScheduleRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.http.ResponseEntity;
 import org.springframework.format.annotation.DateTimeFormat;
-import java.time.LocalDate;
-import java.util.List;
-import java.util.Optional;
 
+@Tag(name = "排班", description = "門診排班與科別查詢")
 @RestController
 @RequestMapping("/api/schedules")
 public class ScheduleController {
@@ -19,6 +24,7 @@ public class ScheduleController {
 
     //2次更新
     // 1. 新增排班（含防重複排呆邏輯）
+    @Operation(summary = "新增排班（同醫師同日同診別不可重複）")
     @PostMapping
     public ResponseEntity<?> createSchedule(@RequestBody DoctorSchedule schedule) {
         // 檢查該醫生在同日同時段是否已經有排班
@@ -40,6 +46,7 @@ public class ScheduleController {
     }
 
     // 2. 查詢指定日期的排班
+    @Operation(summary = "查詢某日所有排班")
     @GetMapping
     public List<DoctorSchedule> getSchedulesByDate(
             @RequestParam("date")
@@ -48,6 +55,7 @@ public class ScheduleController {
     }
 
     // 3. 依據科別與日期範圍搜尋班表（進階查詢）
+    @Operation(summary = "依科別、醫師與日期區間查詢")
     @GetMapping("/search")
     public List<DoctorSchedule> searchSchedules(
             @RequestParam("doctorName") String doctorName,
@@ -64,13 +72,6 @@ public class ScheduleController {
     // 4. 列出今天起有排班的科別（給 AI 助理限定科別用）
     @GetMapping("/departments")
     public List<String> departments() {
-        LocalDate today = LocalDate.now();
-        return doctorscheduleRepository.findAll().stream()
-                .filter(s -> s.getWorkDate() != null && !s.getWorkDate().isBefore(today))
-                .map(DoctorSchedule::getDepartment)
-                .filter(java.util.Objects::nonNull)
-                .distinct()
-                .sorted()
-                .toList();
+        return doctorscheduleRepository.findDepartmentsFrom(LocalDate.now());
     }
 }

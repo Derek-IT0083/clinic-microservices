@@ -1,11 +1,15 @@
 package com.clinic.ai.rag;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.LinkedHashMap;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.*;
@@ -14,6 +18,7 @@ import org.springframework.web.server.ResponseStatusException;
 import org.springframework.http.ResponseEntity;
 
 /** 知識庫管理：只有 STAFF 能用（SecurityConfig 與 Gateway 都會擋） */
+@Tag(name = "知識庫管理", description = "院內知識庫文件維護與向量檢索測試（僅 STAFF）")
 @RestController
 @RequestMapping("/api/ai/knowledge")
 public class KnowledgeController {
@@ -24,7 +29,8 @@ public class KnowledgeController {
         this.knowledge = knowledge;
     }
 
-        @PostMapping(path = "/documents", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @Operation(summary = "上傳知識庫文件（STAFF）")
+    @PostMapping(path = "/documents", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<Map<String, Object>> upload(
             @RequestPart("file") MultipartFile file,
             @RequestParam(value = "source", required = false) String source,
@@ -65,6 +71,7 @@ public class KnowledgeController {
         }
     }
 
+    @Operation(summary = "刪除知識庫文件（STAFF）")
     @DeleteMapping("/documents")
     public Map<String, Object> delete(@RequestParam("source") String source) {
         try {
@@ -76,6 +83,7 @@ public class KnowledgeController {
     }
 
     /** 除錯：看實際分數，用來調整 rag.similarity-threshold。預設門檻 0 會列出所有結果。 */
+    @Operation(summary = "檢索除錯，可看分數（STAFF）")
     @GetMapping("/search")
     public List<KnowledgeService.Hit> search(@RequestParam("q") String q,
                                              @RequestParam(value = "topK", defaultValue = "5") int topK,

@@ -34,3 +34,12 @@ spring:
           initial-interval: 1000ms
           multiplier: 2
           max-interval: 10000ms
+
+springdoc:
+  paths-to-exclude: /api/internal/**
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health    

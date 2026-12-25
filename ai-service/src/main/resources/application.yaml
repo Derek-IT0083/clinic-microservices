@@ -50,9 +50,11 @@ management:
         include: health
 
 rag:
-  answer-mode: quote
   top-k: 2
   fetch-k: 200
   similarity-threshold: 0.56
   chunk-chars: 300
   overlap-chars: 50
+  enabled: ${RAG_ENABLED:true}
+  answer-mode: ${RAG_ANSWER_MODE:quote}
+  quote-min-score: ${RAG_QUOTE_MIN_SCORE:0.605}
