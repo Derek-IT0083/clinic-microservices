@@ -217,6 +217,7 @@ Swagger UI 操作截圖（四個服務各試一個端點）：
 - 新增文件：用 API 上傳。**更新或刪除文件：修改 `knowledge/` 後執行 `reindex-all.bat`**（清空向量庫並重新入庫）。
 - 入庫回應的 `verified` 為 `false`，代表寫入後的檢查沒通過，請執行 `reindex-all.bat`。
 - 效果對照見 [RAG 效果對照報告](docs/reports/rag-comparison.md)；重跑：`scripts\eval\rag-eval.ps1`（約 30 到 45 分鐘）。
+- 引用原文模式的門檻與驗證見 [RAG 效果對照報告](docs/reports/rag-comparison.md)（含分析與限制）。
 
 ## 測試與品質
 
