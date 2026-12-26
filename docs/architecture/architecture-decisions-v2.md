@@ -96,6 +96,7 @@ flowchart TD
 | P25 | 覆蓋率門檻設 `0.99` 時建置通過，設 `1.01` 失敗 | 前者是真的達標（100%）；後者是「設定值不合法」，不是覆蓋率不足 | 改用 ai-service（91%）設 `0.95`，確認出現 `lines covered ratio is 0.91, but expected minimum is 0.95` |
 | P26 | 評測把意思是「請洽櫃台」的回答標成「錯誤或編造」（無 RAG 的 Q6），同一題在前後兩輪被標成不同分類 | 拒答判斷只認「沒有確切資料」與「請洽櫃台」兩個字串，措辭換了就漏掉 | 沒有為了數字好看而改規則（那是依結果調整標準）；在報告裡逐題寫明，並建議人工複查原始回答 |
 | P27 | 新引用門檻看起來把 6 題沒答案的題都擋下了，但其中 2 題的拒答其實是模型做的 | 沒有命中「診所事實」關鍵字的問題，在沒有可靠片段時仍交給模型，由提示指示它拒答 | 報告與本文件都標明哪幾題是程式保證、哪幾題是模型單次觀察 |
+| P28 | 驗證結束後，主專案 `docker compose up -d` 出現 `container name "/clinic-chroma" is already in use`；主專案的資料庫與知識庫變成空的 | compose 為每個服務寫死了 `container_name`，驗證用的 clone 與主專案不能同時存在。驗證後漏掉在 clone 裡執行 `docker compose down -v`，它的容器與 volume 留在原地；之後在主專案執行 `down -v`，又把主專案剛建立的空 volume 刪掉重建（第一次 `up -d` 就顯示兩個 volume `Created`，代表當時本來就不存在） | 清理不能靠人記得：驗證腳本加 `-Cleanup` 參數，並在開始前檢查有沒有同名容器；示範資料用 `scripts/seed-demo-data.ps1` 重建 |
 
 ### 讀程式碼與寫測試時發現的缺陷（尚未修正）
 
@@ -115,6 +116,7 @@ flowchart TD
 - **量測工具本身也會錯。** 計時只量了一段（P23）、檢查太弱（P18）、錯誤頁面被當成授權失敗（P7）、紀錄沒存下來（P24）。每個驗證都要問「它在什麼情況下會誤判」。
 - **覆蓋率只是下限。** 100% 的模組裡仍然找到三個缺陷（B1 到 B3）；是閱讀程式碼與寫斷言的過程找到的，不是數字。
 - **評測的分類器也會錯，而且不能事後改規則。** 無 RAG 的 Q6 被標成「錯誤或編造」，實際是換了措辭的拒答。結果已經看過之後再調整分類規則，等於依結果調整標準，所以只在報告裡逐題說明。
+- **清理步驟要寫進腳本，不要寫在流程裡。** 驗證用的環境與主環境共用固定的容器名稱，漏做一步，後面的每一步都會出現看似無關的錯誤。
 
 ## 5. 還沒解決
 
@@ -137,7 +139,7 @@ flowchart TD
 |---|---|---|
 | 測試 | patient 6、schedule 27、appointment 56（1 個略過）、ai 94，共 183 | `mvn verify` |
 | 行覆蓋率 | patient 100%、schedule 100%、appointment 100%、ai 91.3%（704/771） | `scripts/verify/coverage-gate.ps1` |
-| 部署驗證 | 37 項通過、0 失敗；建置加啟動 182 秒；`down` 後 `up` 共 151 秒（Keycloak 與 ai-service 最慢） | `docs/verification/deploy-record.md` |
+| 部署驗證 | 兩次各 37 項通過、0 失敗。最終版本（合併後的 `main`）：建置加啟動 130 秒（有快取），`down` 後 `up` 共 104 秒；較早一次分別是 182 與 151 秒。手動全部重啟時，Keycloak 要 108 到 156 秒才 healthy，是最慢的一環 | `docs/verification/deploy-record.md` |
 | 映像大小（MB） | ai 521、gateway 338、appointment 365、patient 360、schedule 365、chroma 613、keycloak 715、mysql 1035、rabbitmq 262 | 同上 |
 | RAG：每題最高檢索分數 | 有答案的題最低 0.613；沒答案的題最高 0.596 | `docs/reports/rag-diagnose.txt` |
 | RAG：四種條件對照（16 題；調整集 10、驗證集 6） | 有答案 10 題：無 RAG 0/10 正確（8 拒答、2 被標成錯誤或編造，其中 1 題是分類器的問題）；模型生成與引用原文（舊、新）各 10/10。沒答案 6 題：無 RAG、生成、引用原文（新）各 6/6 正確拒答；引用原文（舊）3/6，其餘 3 題貼出不相關的段落。耗時中位數：生成 31.5 與 26.2 秒、引用原文 0.2 秒。單次觀察，每題每個條件問 1 次 | `docs/reports/rag-comparison.md`；第一輪（門檻調整前）：`rag-comparison-round1.md`；抽查：`rag-spotcheck.txt` |

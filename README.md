@@ -83,10 +83,11 @@ ollama pull bge-m3
 docker compose up -d --build
 ```
 
-- 第一次建置約 3 分鐘；啟動到全部服務 healthy 約 2 到 3 分鐘（Keycloak 最慢）。不經 `--build` 的重啟，實測約 150 秒（見[部署驗證紀錄](docs/verification/deploy-record.md)）。
+- 第一次建置約 2 到 3 分鐘（有建置快取時約 130 秒）；啟動到全部服務 healthy 約 2 到 3 分鐘（Keycloak 最慢）。不經 `--build` 的重啟，兩次驗證實測分別為 151 秒與 104 秒（見[部署驗證紀錄](docs/verification/deploy-record.md)）。
 - 建議設定 Windows 環境變數 `OLLAMA_KEEP_ALIVE=30m`，避免模型閒置後重新載入。
 - 要使用 AI 助理的診所文件問答：`reindex-all.bat`（把 `knowledge/` 的文件重新入庫）。
 - 病患要能使用掛號，`patients.username` 必須是對應的 Keycloak 帳號（測試資料見下）。
+- 建立示範資料（病患與未來三天的排班）：`powershell -NoProfile -ExecutionPolicy Bypass -File scripts\seed-demo-data.ps1`
 
 **切勿使用 `docker compose down -v`**：會刪除 MySQL 與向量庫的資料。一般的 `down` 與 `up` 不會。
 
@@ -241,12 +242,13 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\verify\coverage-gate
 ## 部署驗證
 
 在**全新的 clone** 裡執行（避免工作目錄裡的 `target\`、`.env` 與舊容器掩蓋缺漏）：
-
+執行前要先在原專案 docker compose down（不加 -v），因為兩份專案共用固定的容器名稱。
 ```bat
-git clone --branch m3 <本機路徑或網址> clinic-verify
+docker compose down
+git clone --branch main <本機路徑或網址> clinic-verify
 cd clinic-verify
 copy .env.example .env
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts\verify\verify-deploy.ps1 -OutFile "<要存放紀錄的完整路徑>"
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\verify\verify-deploy.ps1 -Cleanup -OutFile "<要存放紀錄的完整路徑>"
 ```
 
 腳本檢查 Dockerfile（多階段、非 root、快取掛載）、compose（健康檢查、`service_healthy`、具名 volume）、啟動、煙霧測試（驗證、授權、掛號走完 RabbitMQ 到 `CONFIRMED`、RAG），以及 `down`（不加 `-v`）再 `up` 之後 MySQL 與 Chroma 的資料仍在。最近一次結果：37 項全部通過，見 [部署驗證紀錄](docs/verification/deploy-record.md)。

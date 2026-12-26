@@ -1,6 +1,7 @@
 # 部署驗證：在「全新 clone」的專案根目錄執行。
 # 啟動整套環境 -> 健康檢查 -> 煙霧測試 -> down/up 驗證持久化 -> 輸出驗證紀錄
 param(
+  [switch]$Cleanup,
   [int]$HealthTimeoutSec = 900,
   [string]$OutFile = 'docs\verification\deploy-record.md'
 )
@@ -8,6 +9,13 @@ $ErrorActionPreference = 'Continue'
 
 if ('內科'.Length -ne 2) { Write-Host '腳本編碼錯誤：請另存成 UTF-8（含 BOM）'; exit 2 }
 if (-not (Test-Path 'docker-compose.yml')) { Write-Host '請在專案根目錄執行'; exit 2 }
+
+$taken = @(docker ps -a --format '{{.Names}}' 2>$null | Where-Object { $_ -like 'clinic-*' })
+if ($taken.Count -gt 0) {
+  Write-Host ('已有同名容器：' + ($taken -join ', '))
+  Write-Host '請先在原本的專案資料夾執行 docker compose down（不加 -v），再回來執行這個腳本'
+  exit 2
+}
 
 $proj = ((Split-Path -Leaf (Get-Location).Path).ToLower()) -replace '[^a-z0-9_-]', ''
 $checks = New-Object System.Collections.ArrayList
@@ -273,4 +281,8 @@ if ($dir -and -not (Test-Path $dir)) { New-Item -ItemType Directory -Force $dir 
 [IO.File]::WriteAllText($full, $sb.ToString(), (New-Object Text.UTF8Encoding($false)))
 Write-Host ''
 Write-Host ('結果：通過 {0}、失敗 {1}、略過 {2}；紀錄已寫入 {3}' -f $pass, $fail, $skip, $full)
+if ($Cleanup) {
+  Write-Host '== 清理：docker compose down -v（只影響目前資料夾這個專案）=='
+  docker compose down -v *> $null
+}
 if ($fail -gt 0) { exit 1 } else { exit 0 }
