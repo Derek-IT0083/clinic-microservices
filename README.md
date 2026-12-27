@@ -262,6 +262,6 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\verify\verify-deploy
 - 引用原文模式用檢索分數判斷「有沒有可靠的資料」，分界很窄（見報告）；與診所有關但不在文件裡的問題，可能被貼出不相關的段落。
 - 對話記憶與待確認掛號存在記憶體，重啟即清空，僅支援單一實例。
 - Keycloak 為開發模式，資料在容器內：`down` 再 `up` 之後 realm 由 `keycloak/realm-clinic.json` 重新匯入，舊 Token 失效。
-- 既有系統：取消掛號與依身分證查預約只檢查角色，不檢查資料歸屬；取消狀態為 `REJECTED`、`FAILED` 的預約仍會通知排班服務加回名額；`GlobalExceptionHandler` 把例外訊息直接回給呼叫端。三項都有測試記錄，尚未修正。
+- 既有系統：取消掛號與依身分證查預約只檢查角色，不檢查資料歸屬；取消狀態為 `REJECTED`、`FAILED` 的預約仍會通知排班服務加回名額；`GlobalExceptionHandler` 把例外訊息直接回給呼叫端。三項都有測試記錄，尚未修正。重複新增相同身分證號的病患會回 500。
 - 業務服務與 Gateway 仍是 Spring Boot 3.2.5，已停止開源支援，建議另案升級。
 - 沒有每位使用者的頻率限制；GraphQL 沒有經過 Gateway。
