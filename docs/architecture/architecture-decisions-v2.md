@@ -1,6 +1,7 @@
 # 架構決策文件 v2
 
 > 沒有 v1：m1 階段沒有寫決策文件。這份稱為 v2，涵蓋 m1 之後到 m3 的所有決策與經驗，包含 AI 階段。
+
 範圍：m3（含 m2 的 AI 階段）。這份文件記錄做了哪些決策、為什麼、實際踩到的坑，以及還沒解決的事。數字都來自 repo 內的紀錄，路徑列在最後一節。
 
 ## 1. 背景
@@ -24,7 +25,7 @@
 | D9 | **答案完全由資料庫決定的問題，由程式直接回答**：我的預約、查門診、準備掛號、沒有的科別、沒有資料的診所事實；模型只處理剩下的對話 | 實測中 4b 模型會編造醫師、時段、診所政策，且不穩定地決定要不要呼叫工具 | 用關鍵字與日期解析判斷意圖，沒涵蓋的說法會退回模型 |
 | D10 | 身分只來自 Token：用 Keycloak 帳號查出身分證號（病患資料新增 `username` 欄位與內部端點），身分證號不進入模型的輸入或輸出 | 避免使用者誘導模型查別人的資料 | 病患資料與 Keycloak 帳號要手動對應 |
 | D11 | RAG：Chroma ＋ `bge-m3`，文件依標題切段（每個 `#` 標題一段，約 300 字上限），預設「引用原文」模式 | 切段後分數才分得開；實測模型改寫文件時會補上文件沒有的句子 | 引用原文語氣生硬，不能整合跨段內容 |
-| D12 | 原始文件放在 repo 的 `knowledge/`，向量庫視為可重建的快取，更新用 `reindex-all.bat` | 見 P11 | 更新一份文件要重新嵌入全部文件 |
+| D12 | 原始文件放在 repo 的 `knowledge/`，向量庫視為可重建的快取，更新用 `reindex-all.bat` | 見 P17、P18 | 更新一份文件要重新嵌入全部文件 |
 | D13 | Docker：多階段建置、BuildKit 快取 Maven 套件、非 root 執行；全部服務有健康檢查，`depends_on` 用 `service_healthy`；MySQL 與 Chroma 用具名 volume | 一個指令啟動完整環境；重啟後資料還在 | Keycloak 開發模式的資料不在 volume（見 P5） |
 | D14 | 測試：純單元測試（Mockito），下游 HTTP 用 JDK 內建 `HttpServer`；JaCoCo 每個模組 60% 行覆蓋率門檻，另有 `coverage-gate.ps1` 擋住「沒有測試的模組」 | 快、不需要資料庫與 Ollama | 沒有整合測試；覆蓋率不等於斷言足夠 |
 | D15 | Swagger UI 集中在 Gateway，各服務只提供 `/v3/api-docs`；內部端點從文件排除 | 使用者實際連的是 Gateway；Authorize 填一次，四個服務都能試 | 文件與 UI 路徑要在 Gateway 放行；正式環境應關閉或限制 |
@@ -97,13 +98,14 @@ flowchart TD
 | P26 | 評測把意思是「請洽櫃台」的回答標成「錯誤或編造」（無 RAG 的 Q6），同一題在前後兩輪被標成不同分類 | 拒答判斷只認「沒有確切資料」與「請洽櫃台」兩個字串，措辭換了就漏掉 | 沒有為了數字好看而改規則（那是依結果調整標準）；在報告裡逐題寫明，並建議人工複查原始回答 |
 | P27 | 新引用門檻看起來把 6 題沒答案的題都擋下了，但其中 2 題的拒答其實是模型做的 | 沒有命中「診所事實」關鍵字的問題，在沒有可靠片段時仍交給模型，由提示指示它拒答 | 報告與本文件都標明哪幾題是程式保證、哪幾題是模型單次觀察 |
 | P28 | 驗證結束後，主專案 `docker compose up -d` 出現 `container name "/clinic-chroma" is already in use`；主專案的資料庫與知識庫變成空的 | compose 為每個服務寫死了 `container_name`，驗證用的 clone 與主專案不能同時存在。驗證後漏掉在 clone 裡執行 `docker compose down -v`，它的容器與 volume 留在原地；之後在主專案執行 `down -v`，又把主專案剛建立的空 volume 刪掉重建（第一次 `up -d` 就顯示兩個 volume `Created`，代表當時本來就不存在） | 清理不能靠人記得：驗證腳本加 `-Cleanup` 參數，並在開始前檢查有沒有同名容器；示範資料用 `scripts/seed-demo-data.ps1` 重建 |
+| P29 | 示範工具把重複排班的 400 顯示成「沒有內文」，差點被記成新缺陷 | 錄製檔裡的錯誤訊息帶著 API 回的文字（「錯誤：該醫生在此日期與時段已有排班記錄，不可重複建立！」），代表伺服器有回內文；工具從回應串流讀不到，推測是 Windows PowerShell 5.1 已先讀走串流，未驗證 | `api` 函式讀不到串流時改用 `ErrorDetails.Message`。缺陷要用第二個獨立的證據（錄製檔的原始錯誤訊息，或 `curl.exe`）確認過才記錄 |
 
-### 讀程式碼與寫測試時發現的缺陷（尚未修正）
+### 讀程式碼、寫測試與寫示範腳本時發現的缺陷（尚未修正）
 
 | # | 缺陷 | 影響 |
 |---|---|---|
 | B1 | 取消狀態為 `REJECTED`、`FAILED` 的預約，仍會通知排班服務加回名額，但那個名額從未被扣；排班服務的 `/increment` 沒有 `availableSlots <= maxPatients` 的上限檢查 | 名額可能憑空增加。已寫成 `@Disabled` 測試，修正後移除註解即成回歸測試 |
-| B2 | `GlobalExceptionHandler` 把 `ex.getMessage()` 直接回給呼叫端，包含 500 的系統例外 | 可能洩漏內部細節 |
+| B2 | `GlobalExceptionHandler` 把 `ex.getMessage()` 直接回給呼叫端，並把所有未特別處理的例外變成 HTTP 500，包含框架本來會回 400、405 的用戶端錯誤 | 可能洩漏內部細節；客戶端無法分辨「自己送錯」與「系統壞了」。示範時實際看到：`scheduleId` 空白回 500（`Required request parameter 'scheduleId' … converted to null`）、對 `/api/appointments//cancel` 用 PUT 回 500（`Request method 'PUT' is not supported`），應分別是 400 與 405。尚未修正 |
 | B3 | 取消掛號與依身分證查預約只檢查角色，不檢查資料歸屬 | 病患可以取消或查看別人的預約（ai-service 只查本人，不受影響） |
 | B4 | 重複新增相同身分證號的病患，回 HTTP 500（資料庫唯一鍵錯誤直接外洩），不是 409 或 400 | 客戶端無法區分「已存在」與「系統壞了」；`seed-demo-data.ps1` 因此改成先查再建，不依賴錯誤碼。尚未修正 |
 
@@ -124,7 +126,7 @@ flowchart TD
 | 項目 | 狀態 |
 |---|---|
 | Chroma 1.0.0 的索引問題 | 根因未查明；未驗證新版 Chroma 是否修正；`fetch-k` 的對策在片段數小於 200 時才等同全量比對 |
-| B1、B2、B3 | 已記錄，尚未修正，B3 風險最高 |
+| B1 到 B4 | 已記錄，尚未修正，B3 風險最高；B4 是在寫示範資料腳本時發現的 |
 | 引用原文的門檻 | 餘裕只有 0.017，換成真實文件要重新量測；與診所有關但不在文件裡的問題，可能貼出不相關的段落 |
 | 業務服務與 Gateway 是 Spring Boot 3.2.5 | 已停止開源支援，需要另案升級 |
 | Keycloak 開發模式、測試帳密寫在 repo | 僅限本機 |
@@ -140,7 +142,7 @@ flowchart TD
 |---|---|---|
 | 測試 | patient 6、schedule 27、appointment 56（1 個略過）、ai 94，共 183 | `mvn verify` |
 | 行覆蓋率 | patient 100%、schedule 100%、appointment 100%、ai 91.3%（704/771） | `scripts/verify/coverage-gate.ps1` |
-| 部署驗證 | 兩次各 37 項通過、0 失敗。最終版本（合併後的 `main`）：建置加啟動 130 秒（有快取），`down` 後 `up` 共 104 秒；較早一次分別是 182 與 151 秒。手動全部重啟時，Keycloak 要 108 到 156 秒才 healthy，是最慢的一環 | `docs/verification/deploy-record.md` |
+| 部署驗證 | 兩次各 37 項通過、0 失敗。最終版本（合併後的 `main`）：建置加啟動 130 秒（有快取），`down` 後 `up` 共 104 秒；較早一次分別是 182 與 151 秒。手動全部重啟時，Keycloak 要 107 到 156 秒才 healthy，是最慢的一環 | `docs/verification/deploy-record.md` |
 | 映像大小（MB） | ai 521、gateway 338、appointment 365、patient 360、schedule 365、chroma 613、keycloak 715、mysql 1035、rabbitmq 262 | 同上 |
 | RAG：每題最高檢索分數 | 有答案的題最低 0.613；沒答案的題最高 0.596 | `docs/reports/rag-diagnose.txt` |
 | RAG：四種條件對照（16 題；調整集 10、驗證集 6） | 有答案 10 題：無 RAG 0/10 正確（8 拒答、2 被標成錯誤或編造，其中 1 題是分類器的問題）；模型生成與引用原文（舊、新）各 10/10。沒答案 6 題：無 RAG、生成、引用原文（新）各 6/6 正確拒答；引用原文（舊）3/6，其餘 3 題貼出不相關的段落。耗時中位數：生成 31.5 與 26.2 秒、引用原文 0.2 秒。單次觀察，每題每個條件問 1 次 | `docs/reports/rag-comparison.md`；第一輪（門檻調整前）：`rag-comparison-round1.md`；抽查：`rag-spotcheck.txt` |

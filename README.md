@@ -3,7 +3,7 @@
 診所掛號系統（微服務）：病患、排班、預約三個業務服務，經 API Gateway 對外，Keycloak 負責驗證；預約與名額扣減透過 RabbitMQ 非同步處理；另有 AI 助理（聊天、症狀分診、查詢門診與掛號、診所文件檢索）。
 
 - 技術：Spring Boot 3.2.5（業務服務與 Gateway）、Spring Boot 4.0.9 ＋ Spring AI 2.0.2（ai-service）、MySQL 8、RabbitMQ、Keycloak 26、Chroma 1.0、Ollama（本機模型）
-- 文件：[架構決策文件 v2](docs/architecture/architecture-decisions-v2.md)、[RAG 效果對照報告](docs/reports/rag-comparison.md)、[部署驗證紀錄](docs/verification/deploy-record.md)
+- 文件：[架構決策文件 v2](docs/architecture/architecture-decisions-v2.md)、[RAG 效果對照報告](docs/reports/rag-comparison.md)、[部署驗證紀錄](docs/verification/deploy-record.md)、[功能示範指南](docs/demo/demo-guide.md)
 
 ## 架構
 
@@ -262,6 +262,6 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\verify\verify-deploy
 - 引用原文模式用檢索分數判斷「有沒有可靠的資料」，分界很窄（見報告）；與診所有關但不在文件裡的問題，可能被貼出不相關的段落。
 - 對話記憶與待確認掛號存在記憶體，重啟即清空，僅支援單一實例。
 - Keycloak 為開發模式，資料在容器內：`down` 再 `up` 之後 realm 由 `keycloak/realm-clinic.json` 重新匯入，舊 Token 失效。
-- 既有系統：取消掛號與依身分證查預約只檢查角色，不檢查資料歸屬；取消狀態為 `REJECTED`、`FAILED` 的預約仍會通知排班服務加回名額；`GlobalExceptionHandler` 把例外訊息直接回給呼叫端。三項都有測試記錄，尚未修正。重複新增相同身分證號的病患會回 500。
+- 既有系統：取消掛號與依身分證查預約只檢查角色，不檢查資料歸屬；取消狀態為 `REJECTED`、`FAILED` 的預約仍會通知排班服務加回名額；`GlobalExceptionHandler` 把例外訊息直接回給呼叫端，並把用戶端錯誤（缺少參數、不支援的 HTTP 方法）也變成 500。
 - 業務服務與 Gateway 仍是 Spring Boot 3.2.5，已停止開源支援，建議另案升級。
 - 沒有每位使用者的頻率限制；GraphQL 沒有經過 Gateway。
